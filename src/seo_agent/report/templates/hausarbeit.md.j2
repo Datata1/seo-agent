@@ -1,0 +1,585 @@
+{# ── Variable definitions (no output) ───────────────────────────────── #}
+{%- set psi_m      = data.get('pagespeed_mobile', {}) -%}
+{%- set psi_d      = data.get('pagespeed_desktop', {}) -%}
+{%- set onpage     = data.get('onpage', {}) -%}
+{%- set content    = data.get('content', {}) -%}
+{%- set links      = data.get('internal_links', {}) -%}
+{%- set images     = data.get('images', {}) -%}
+{%- set sd         = data.get('structured_data', {}) -%}
+{%- set indexation = data.get('indexation', {}) -%}
+{%- set robots     = data.get('robots', {}) -%}
+{%- set sitemap    = data.get('sitemap', {}) -%}
+{%- set intl       = data.get('international', {}) -%}
+{%- set geo        = data.get('geo', {}) -%}
+{%- set offpage    = data.get('offpage', {}) -%}
+{%- set screenshot = data.get('screenshot', {}) -%}
+{%- set security   = data.get('security', {}) -%}
+{%- set redirects  = data.get('redirects', {}) -%}
+{%- set mobile     = data.get('mobile', {}) -%}
+# SEO-Analyse: {{ target_url }}
+
+**Datum der Analyse:** {{ date }}
+**Erstellt mit:** KI-gestütztem SEO-Analyseagenten (Claude Sonnet)
+**Kurs:** Suchmaschinenoptimierung
+
+---
+
+## Zusammenfassung der Hauptbefunde
+
+Die folgende Analyse untersucht **{{ target_url }}** anhand von 9 SEO-Dimensionen und leitet priorisierte Handlungsempfehlungen ab.
+
+### Kritische Befunde
+
+{% if indexation.get('is_noindex') %}
+- [!] **NOINDEX gesetzt** — Seite wird von Google **nicht** indexiert!
+{% endif %}
+{% if not robots.get('is_accessible') %}
+- [!] **Keine robots.txt** erreichbar — Crawler erhalten keine Direktiven
+{% endif %}
+{% if not sitemap or sitemap.get('total_count', 0) == 0 %}
+- [!] **Keine XML-Sitemap** gefunden — URL-Inventar für Suchmaschinen fehlt
+{% endif %}
+{% if onpage and not onpage.get('title') %}
+- [!] **Kein Title-Tag** vorhanden
+{% endif %}
+{% if not sd or not sd.get('has_any_schema') %}
+- [!] **Keine strukturierten Daten** (Schema.org / OpenGraph)
+{% endif %}
+{% if (psi_m.get('performance_score') or 100) < 50 %}
+- [!] **Schwache Core Web Vitals** (Mobile Performance: {{ psi_m.get('performance_score') }}/100)
+{% endif %}
+{% if links and links.get('broken_links') %}
+- [!] **{{ links.get('broken_links', []) | length }} kaputte interne Links** gefunden
+{% endif %}
+{% if security and security.get('security_score', 100) < 40 %}
+- [!] **Sicherheitsheader fehlen** (Security-Score: {{ security.get('security_score') }}/100)
+{% endif %}
+{% if mobile and not mobile.get('viewport_is_correct') %}
+- [!] **Mobile-Optimierung unvollständig** — Viewport-Meta fehlt oder fehlerhaft
+{% endif %}
+
+### Positiv
+
+{% if not indexation.get('is_noindex') %}
+- [OK] Seite ist indexierbar
+{% endif %}
+{% if onpage and onpage.get('canonical_is_self') %}
+- [OK] Canonical-Tag korrekt gesetzt
+{% endif %}
+{% if not links or not links.get('broken_links') %}
+- [OK] Keine kaputten internen Links
+{% endif %}
+{% if redirects and redirects.get('has_http_to_https') %}
+- [OK] HTTP leitet korrekt auf HTTPS um
+{% endif %}
+{% if security and security.get('hsts_present') %}
+- [OK] HSTS aktiv ({{ security.get('hsts_max_age', 0) | int // 86400 }} Tage)
+{% endif %}
+{% if mobile and mobile.get('viewport_is_correct') %}
+- [OK] Viewport-Meta korrekt konfiguriert
+{% endif %}
+
+---
+
+## 1. Technische SEO
+
+### 1.1 Crawlability & Indexierung
+
+**robots.txt**
+
+{% if robots %}
+- **Status:** {{ "Erreichbar [OK]" if robots.get('is_accessible') else "Nicht erreichbar [FEHLT]" }}
+- **URL:** `{{ robots.get('robots_url', '') }}`
+- Gesperrte Pfade (für alle Crawler): {{ robots.get('disallowed_paths', []) | length }}
+{% if robots.get('disallowed_paths') %}
+{% for path in robots.get('disallowed_paths', [])[:10] %}
+  - `{{ path }}`
+{% endfor %}
+{% endif %}
+- Sitemap-Verweise in robots.txt: {{ robots.get('sitemap_urls', []) | length }}
+{% if robots.get('crawl_delay') %}- Crawl-Delay: {{ robots.get('crawl_delay') }} Sekunden{% endif %}
+{% else %}
+*robots.txt-Daten nicht verfügbar.*
+{% endif %}
+
+**XML-Sitemap**
+
+{% if sitemap %}
+- **Sitemap-URL:** `{{ sitemap.get('sitemap_url', '') }}`
+- **Gefundene URLs:** {{ sitemap.get('total_count', 0) }}
+- **Bild-Sitemap:** {{ "Ja [OK]" if sitemap.get('has_images') else "Nein" }}
+- **News-Sitemap:** {{ "Ja" if sitemap.get('has_news') else "Nein" }}
+{% if sitemap.get('last_modified') %}- Letztes lastmod-Datum: {{ sitemap.get('last_modified') }}{% endif %}
+{% else %}
+*Keine XML-Sitemap gefunden. Dies ist ein kritisches technisches Problem.*
+{% endif %}
+
+**Indexierung**
+
+{% if indexation %}
+- **noindex-Directive:** {{ "[!] NOINDEX gesetzt – Seite wird nicht indexiert!" if indexation.get('is_noindex') else "Nicht gesetzt [OK] (Seite ist indexierbar)" }}
+- **Meta-Robots:** `{{ indexation.get('meta_robots') or 'nicht gesetzt' }}`
+- **X-Robots-Tag:** `{{ indexation.get('x_robots_tag') or 'nicht gesetzt' }}`
+- **Canonical-Tag:** {{ "`" + indexation.get('canonical_url') + "`" if indexation.get('canonical_url') else "Nicht vorhanden" }}
+{% else %}
+*Indexierungsdaten nicht verfügbar.*
+{% endif %}
+
+### 1.2 Core Web Vitals & Ladegeschwindigkeit
+
+| Metrik | Mobile | Desktop | Bewertung |
+|--------|--------|---------|-----------|
+| Performance-Score | {{ psi_m.get('performance_score', 'N/A') }}/100 | {{ psi_d.get('performance_score', 'N/A') }}/100 | {{ "[OK] Gut" if (psi_m.get('performance_score') or 0) >= 90 else ("[!] Verbesserungswürdig" if (psi_m.get('performance_score') or 0) >= 50 else "[FEHLT] Kritisch") }} |
+| LCP (Largest Contentful Paint) | {{ psi_m.get('lcp_ms', 'N/A') }} ms | {{ psi_d.get('lcp_ms', 'N/A') }} ms | {{ "[OK]" if (psi_m.get('lcp_ms') or 9999) <= 2500 else "[FEHLT]" }} |
+| CLS (Cumulative Layout Shift) | {{ psi_m.get('cls', 'N/A') }} | {{ psi_d.get('cls', 'N/A') }} | {{ "[OK]" if (psi_m.get('cls') or 1) <= 0.1 else "[FEHLT]" }} |
+| FCP (First Contentful Paint) | {{ psi_m.get('fcp_ms', 'N/A') }} ms | {{ psi_d.get('fcp_ms', 'N/A') }} ms | |
+| TTFB (Time to First Byte) | {{ psi_m.get('ttfb_ms', 'N/A') }} ms | {{ psi_d.get('ttfb_ms', 'N/A') }} ms | {{ "[OK]" if (psi_m.get('ttfb_ms') or 9999) <= 800 else "[!]" }} |
+
+**Grenzwerte (Google Core Web Vitals):** LCP <= 2,5s | CLS <= 0,1 | FCP <= 1,8s | TTFB <= 800ms
+
+{% if psi_m.get('opportunities') %}
+**Top-Optimierungspotenziale (Mobile):**
+
+{% for opp in psi_m.get('opportunities', [])[:5] %}
+- **{{ opp.get('title', '') }}** — potenzielle Einsparung: ca. {{ opp.get('savings_ms', 0) }} ms
+{% endfor %}
+{% endif %}
+
+{% if psi_m.get('data_source') == 'crux' %}
+> **Hinweis:** Core Web Vitals stammen aus dem **Chrome UX Report** (echte Nutzerdaten, p75-Perzentile). Lighthouse-Lab-Daten erfordern einen aktivierten PageSpeed API Key.
+{% endif %}
+
+### 1.3 Redirect-Ketten & Kanonisierung
+
+{% if redirects %}
+- **Start-URL (Test):** `{{ redirects.get('start_url', '') }}`
+- **Finale URL:** `{{ redirects.get('final_url', '') }}`
+- **Anzahl Weiterleitungen:** {{ redirects.get('chain_length', 0) }} {{ "[OK] Optimal" if redirects.get('chain_length', 0) <= 1 else ("[!] Verbesserungswürdig" if redirects.get('chain_length', 0) <= 2 else "[!] Zu viele Hops — Crawl-Budget-Verlust") }}
+- **HTTP -> HTTPS:** {{ "[OK] Ja" if redirects.get('has_http_to_https') else "[FEHLT] Nein — Sicherheitsrisiko" }}
+- **www -> non-www:** {{ "[OK]" if redirects.get('has_www_to_nonwww') else ("non-www -> www" if redirects.get('has_nonwww_to_www') else "Keine www-Weiterleitung") }}
+- **Redirect-Loop:** {{ "[!] Ja — kritischer Fehler!" if redirects.get('has_redirect_loop') else "[OK] Kein Loop" }}
+
+**Redirect-Kette:**
+
+| Schritt | URL | Status |
+|---------|-----|--------|
+{% for step in redirects.get('chain', []) %}
+| {{ loop.index }} | `{{ step.get('url', '')[:80] }}` | {{ step.get('status', '') }} |
+{% endfor %}
+
+{% if redirects.get('issues') %}
+**Probleme:**
+{% for issue in redirects.get('issues', []) %}
+- [!] {{ issue }}
+{% endfor %}
+{% endif %}
+{% else %}
+*Redirect-Daten nicht verfügbar.*
+{% endif %}
+
+### 1.4 Sicherheit & HTTPS
+
+{% if security %}
+**Security-Score: {{ security.get('security_score', 0) }}/100**
+
+| Sicherheitsmerkmal | Status |
+|-------------------|--------|
+| HTTPS aktiv | {{ "[OK]" if security.get('is_https') else "[FEHLT] Kein HTTPS" }} |
+| HTTP -> HTTPS Redirect | {{ "[OK]" if security.get('http_redirects_to_https') else "[FEHLT] Fehlt" }} |
+| HSTS (Strict-Transport-Security) | {{ "[OK] Ja (max-age: " + security.get('hsts_max_age', 0) | string + "s)" if security.get('hsts_present') else "[FEHLT] Fehlt" }} |
+| Content-Security-Policy | {{ "[OK] Vorhanden" if security.get('csp_present') else "[FEHLT] Fehlt" }} |
+| X-Frame-Options | {{ "[OK] " + security.get('x_frame_options', '') if security.get('x_frame_options') else "[FEHLT] Nicht gesetzt" }} |
+| X-Content-Type-Options: nosniff | {{ "[OK]" if security.get('x_content_type_options') else "[FEHLT] Fehlt" }} |
+| Referrer-Policy | {{ "[OK] " + security.get('referrer_policy', '') if security.get('referrer_policy') else "[FEHLT] Nicht gesetzt" }} |
+
+{% if security.get('issues') %}
+**Sicherheitsprobleme:**
+{% for issue in security.get('issues', []) %}
+- [!] {{ issue }}
+{% endfor %}
+{% endif %}
+{% else %}
+*Sicherheitsdaten nicht verfügbar.*
+{% endif %}
+
+### 1.5 Mobile-Optimierung
+
+*Google verwendet seit 2019 Mobile-First Indexing: die mobile Version einer Seite ist die primäre Grundlage für das Ranking.*
+
+{% if mobile %}
+**Mobile-Score: {{ mobile.get('mobile_score', 0) }}/100**
+
+| Kriterium | Status |
+|-----------|--------|
+| Viewport-Meta-Tag | {{ "[OK] Korrekt (" + mobile.get('viewport_content', '') + ")" if mobile.get('viewport_is_correct') else ("[!] Vorhanden, aber fehlerhaft" if mobile.get('has_viewport_meta') else "[FEHLT] Nicht vorhanden") }} |
+| Responsive CSS (Media Queries) | {{ "[OK] Vorhanden" if mobile.get('has_mobile_stylesheet') else "[FEHLT] Nicht gefunden" }} |
+| Schriftgrößen < 12 px | {{ "[OK] Keine" if mobile.get('font_size_issues', 0) == 0 else "[!] " + mobile.get('font_size_issues', 0) | string + " Element(e) betroffen" }} |
+| Tap-Targets < 40 px | {{ "[OK] Keine" if mobile.get('tap_target_issues', 0) == 0 else "[!] " + mobile.get('tap_target_issues', 0) | string + " Element(e) betroffen" }} |
+
+{% if mobile.get('mobile_screenshot_path') %}
+**Mobiler Screenshot (375 px):** `{{ mobile.get('mobile_screenshot_path') }}`
+{% endif %}
+{% if mobile.get('issues') %}
+**Mobile-Probleme:**
+{% for issue in mobile.get('issues', []) %}
+- [!] {{ issue }}
+{% endfor %}
+{% endif %}
+{% else %}
+*Mobile-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 2. On-Page SEO & Snippet-Optimierung
+
+{% if onpage %}
+### 2.1 Title-Tag
+
+{% set title = onpage.get('title') %}
+{% if title %}
+- **Text:** `{{ title.get('text', '') }}`
+- **Länge:** {{ title.get('length', 0) }} Zeichen {{ "([OK] Optimal: 50-60 Zeichen)" if title.get('is_optimal_length') else ("([!] Zu kurz: <50 Zeichen)" if (title.get('length', 0) < 50) else "([!] Zu lang: wird abgeschnitten)") }}
+{% else %}
+- [!] **Kein Title-Tag vorhanden** – kritisches SEO-Problem!
+{% endif %}
+
+### 2.2 Meta-Description
+
+{% set meta = onpage.get('meta_description') %}
+{% if meta and meta.get('text') %}
+- **Text:** `{{ meta.get('text', '')[:120] }}{% if meta.get('length', 0) > 120 %}...{% endif %}`
+- **Länge:** {{ meta.get('length', 0) }} Zeichen {{ "([OK] Optimal: 120-160 Zeichen)" if meta.get('is_optimal_length') else ("([!] Zu kurz)" if (meta.get('length', 0) < 120) else "([!] Zu lang: wird abgeschnitten)") }}
+{% else %}
+- [!] **Keine Meta-Description** – Google generiert eigene Snippets (geringere CTR-Kontrolle)
+{% endif %}
+
+### 2.3 Überschriftenstruktur
+
+- **H1-Tags:** {{ onpage.get('h1_tags', []) | length }}{% if onpage.get('h1_tags') %} — `{{ onpage.get('h1_tags', [''])[0][:80] }}`{% endif %}
+  {{ "[OK] Genau eine H1" if (onpage.get('h1_tags', []) | length) == 1 else ("[!] Mehrere H1-Tags – nur eine H1 empfohlen!" if (onpage.get('h1_tags', []) | length) > 1 else "[FEHLT] Keine H1 vorhanden!") }}
+- **H2-Tags:** {{ onpage.get('h2_tags', []) | length }}
+- **H3-Tags:** {{ onpage.get('h3_tags', []) | length }}
+{% if onpage.get('h2_tags') %}
+H2-Überschriften:
+{% for h in onpage.get('h2_tags', [])[:6] %}
+  - `{{ h[:80] }}`
+{% endfor %}
+{% endif %}
+
+### 2.4 URL-Struktur
+
+- **URL-Tiefe:** {{ onpage.get('url_depth', 0) }} Ebenen {{ "([OK] Flach)" if (onpage.get('url_depth', 0) <= 3) else "([!] Tief – Klicktiefe beachten)" }}
+- **URL-Parameter:** {{ "[!] URL enthält Parameter (potenzielles Duplicate-Content-Risiko)" if onpage.get('url_has_params') else "Keine Parameter [OK]" }}
+- **Sprachattribut:** `{{ onpage.get('lang_attribute') or 'nicht gesetzt' }}`
+- **Wortanzahl auf der Seite:** {{ onpage.get('word_count', 0) }} Wörter
+
+{% else %}
+*On-Page-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 3. Content SEO & Content-Audit
+
+{% if content %}
+### 3.1 E-E-A-T-Signale
+
+*(Experience, Expertise, Authoritativeness, Trustworthiness)*
+
+{% set eeat = content.get('eeat', {}) %}
+| E-E-A-T-Faktor | Status |
+|----------------|--------|
+| Autorenname erkennbar | {{ "[OK]" if eeat.get('has_author_name') else "[FEHLT] Fehlt" }} |
+| Autorenbiografie | {{ "[OK]" if eeat.get('has_author_bio') else "[FEHLT] Fehlt" }} |
+| Veröffentlichungsdatum | {{ "[OK]" if eeat.get('has_publication_date') else "[FEHLT] Fehlt" }} |
+| Aktualisierungsdatum | {{ "[OK]" if eeat.get('has_update_date') else "[FEHLT] Fehlt" }} |
+| Externe Quellen verlinkt | {{ "[OK] (" + eeat.get('external_links_count') | string + " ext. Links)" if eeat.get('external_links_count') else "[FEHLT] Keine" }} |
+| Quellen zitiert | {{ "[OK]" if eeat.get('sources_cited') else "[FEHLT] Fehlt" }} |
+| Impressum/Über-Uns-Link | {{ "[OK]" if eeat.get('has_impressum') else "[FEHLT] Fehlt" }} |
+| Kontaktlink | {{ "[OK]" if eeat.get('has_contact_link') else "[FEHLT] Fehlt" }} |
+
+### 3.2 Inhaltsstruktur & Lesbarkeit
+
+- **Wortanzahl:** {{ content.get('word_count', 0) }} Wörter
+- **Absatzanzahl:** {{ content.get('paragraph_count', 0) }}
+- **Geschätzte Lesezeit:** {{ content.get('reading_time_minutes', 0) }} Minuten
+- **Text-/HTML-Verhältnis:** {{ content.get('text_to_html_ratio', 0) }} {{ "([OK] Gut)" if (content.get('text_to_html_ratio', 0) > 0.2) else "([!] Niedrig – viel Code, wenig Inhalt)" }}
+- **Strukturierte Überschriften:** {{ "[OK]" if content.get('has_structured_headings') else "[FEHLT] Fehlt" }}
+
+### 3.3 Keyword-Dichte (Top-10)
+
+{% if content.get('keyword_density') %}
+| Keyword | Dichte |
+|---------|--------|
+{% for kw, density in content.get('keyword_density', {}).items() %}
+| {{ kw }} | {{ density }}% |
+{% endfor %}
+{% else %}
+*Keine Keyword-Daten verfügbar.*
+{% endif %}
+
+{% else %}
+*Content-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 4. Interne Verlinkung
+
+{% if links %}
+### 4.1 Link-Graph-Übersicht
+
+- **Gecrawlte Seiten:** {{ links.get('pages_crawled', 0) }}
+- **Gesamte interne Links:** {{ links.get('total_internal_links', 0) }}
+- **Eindeutige Ziel-URLs:** {{ links.get('unique_internal_urls', 0) }}
+- **Maximale Klicktiefe:** {{ links.get('max_click_depth', 0) }} Klicks
+- **Durchschnittliche Klicktiefe:** {{ links.get('avg_click_depth', 0) }} Klicks
+
+### 4.2 Kaputte Links (Broken Links)
+
+{% if links.get('broken_links') %}
+[!] **{{ links.get('broken_links', []) | length }} kaputte Links gefunden:**
+
+| URL | Status-Code |
+|-----|------------|
+{% for bl in links.get('broken_links', [])[:15] %}
+| `{{ bl.get('url', '')[:80] }}` | {{ bl.get('status_code', 0) }} |
+{% endfor %}
+{% else %}
+[OK] Keine kaputten internen Links gefunden.
+{% endif %}
+
+### 4.3 Seitenstruktur nach Klicktiefe
+
+{% set depth_data = links.get('pages_by_depth', {}) %}
+{% for depth, urls in depth_data.items() %}
+- **Tiefe {{ depth }}:** {{ urls | length }} Seiten
+{% endfor %}
+
+{% else %}
+*Interne-Verlinkung-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 5. Off-Page SEO
+
+{% if offpage %}
+### 5.1 Brand-Suchvolumen-Trend
+
+- **Analysierte Brand:** `{{ offpage.get('brand_query', '') }}`
+- {{ offpage.get('trend_summary') or 'Keine Trend-Daten verfügbar.' }}
+
+{% if offpage.get('trend_data') %}
+*Datenpunkte (letztes Jahr, Google Trends DE, Wert 0–100):*
+
+{% set trend_sample = offpage.get('trend_data', [])[-12:] %}
+{% for point in trend_sample %}
+{{ point.get('date') }}: {{ point.get('value') }}/100
+{% endfor %}
+{% endif %}
+
+> **Hinweis:** {{ offpage.get('note', '') }}
+
+{% else %}
+*Off-Page-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 6. Bild-SEO
+
+{% if images %}
+### 6.1 Übersicht
+
+| Metrik | Wert | Bewertung |
+|--------|------|-----------|
+| Gesamte Bilder | {{ images.get('total_images', 0) }} | |
+| Ohne Alt-Text | {{ images.get('images_without_alt', 0) }} | {{ "[OK]" if images.get('images_without_alt', 0) == 0 else "[!] Alt-Texte fehlen" }} |
+| Leerer Alt-Text | {{ images.get('images_with_empty_alt', 0) }} | |
+| WebP-Format | {{ images.get('webp_count', 0) }} ({{ images.get('webp_percentage', 0) }}%) | {{ "[OK] Gut" if (images.get('webp_percentage', 0) >= 50) else "[!] Modernere Formate empfohlen" }} |
+
+### 6.2 Bilder ohne Alt-Text
+
+{% set missing_alts = images.get('images', []) | selectattr('has_alt', 'equalto', false) | list %}
+{% if missing_alts %}
+{% for img in missing_alts[:10] %}
+- `{{ img.get('filename', img.get('src', ''))[:80] }}`
+{% endfor %}
+{% else %}
+[OK] Alle Bilder haben Alt-Attribute.
+{% endif %}
+
+{% else %}
+*Bilddaten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 7. Internationale SEO
+
+{% if intl %}
+### 7.1 Domain-Strategie
+
+- **Domain-Typ:** {{ intl.get('domain_type', 'Unbekannt') }}
+- **TLD:** `.{{ intl.get('tld', '') }}`
+- **Erkannte Sprache:** `{{ intl.get('detected_language', 'nicht erkannt') }}`
+- **Sprache im URL-Pfad:** {{ "Ja" if intl.get('language_in_url_path') else "Nein" }}
+
+### 7.2 hreflang-Implementierung
+
+{% if intl.get('has_hreflang') %}
+[OK] hreflang-Tags gefunden ({{ intl.get('hreflang_tags', []) | length }} Tags):
+
+| Sprache/Region | URL |
+|----------------|-----|
+{% for tag in intl.get('hreflang_tags', [])[:10] %}
+| `{{ tag.get('lang', '') }}` | `{{ tag.get('href', '')[:60] }}` |
+{% endfor %}
+{% else %}
+[!] **Keine hreflang-Tags** gefunden. Bei mehrsprachigen Inhalten oder DACH-Targeting (DE/AT/CH) sind hreflang-Tags empfohlen, um Duplicate-Content-Probleme zu vermeiden.
+{% endif %}
+
+{% else %}
+*Internationale SEO-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 8. Strukturierte Daten
+
+{% if sd %}
+### 8.1 Schema.org-Implementierung
+
+- **Strukturierte Daten vorhanden:** {{ "[OK] Ja" if sd.get('has_any_schema') else "[FEHLT] Keine strukturierten Daten gefunden" }}
+- **Gefundene Schema-Typen:** {{ sd.get('schema_types', []) | join(', ') or 'Keine' }}
+- **Rich-Snippet-berechtigt:** {{ sd.get('rich_snippet_eligible', []) | join(', ') or 'Keine' }}
+
+{% if sd.get('opengraph') %}
+**OpenGraph-Tags:** [OK] Vorhanden ({{ sd.get('opengraph', {}) | length }} Attribute)
+{% endif %}
+
+{% if sd.get('twitter_card') %}
+**Twitter/X Cards:** [OK] Vorhanden
+{% endif %}
+
+{% if sd.get('schema_validation') %}
+### 8.2 Schema.org-Validierung (Pflichtfelder)
+
+| Schema-Typ | Status | Vorhandene Felder | Fehlende Felder |
+|------------|--------|-------------------|-----------------|
+{% for v in sd.get('schema_validation', []) %}
+| `{{ v.get('type', '') }}` | {{ "[OK] Vollständig" if v.get('status') == 'valid' else "[!] Unvollständig" }} | {{ v.get('present_fields', []) | join(', ') or '–' }} | {{ v.get('missing_fields', []) | join(', ') or '–' }} |
+{% endfor %}
+{% endif %}
+
+{% if not sd.get('has_any_schema') %}
+> **Empfehlung:** Strukturierte Daten (JSON-LD) implementieren, um Rich Snippets in den Suchergebnissen zu aktivieren. Für eine Website dieser Art empfehlen sich: `Organization`, `WebSite`, `BreadcrumbList`.
+{% endif %}
+
+{% else %}
+*Strukturierte-Daten-Informationen nicht verfügbar.*
+{% endif %}
+
+---
+
+## 9. GEO (Generative Engine Optimization)
+
+*GEO bezeichnet die Optimierung von Inhalten für KI-gestützte Suchmaschinen (Google AI Overviews, ChatGPT, Perplexity etc.).*
+
+{% if geo %}
+{% set geo_data = geo.get('geo_readiness', {}) %}
+{% set ai_score = geo.get('ai_readability_score', 0) %}
+
+### 9.1 KI-Lesbarkeits-Score
+
+**Score: {{ ai_score }}/100** {{ "[OK] Gut" if ai_score >= 70 else ("[!] Verbesserungspotenzial" if ai_score >= 40 else "[FEHLT] Kritisch – KI-Optimierung fehlt") }}
+
+| GEO-Kriterium | Status |
+|---------------|--------|
+| Zusammenfassung am Seitenanfang | {{ "[OK]" if geo_data.get('has_summary_at_top') else "[FEHLT] Fehlt" }} |
+| Nummerierte Listen / Schritt-für-Schritt | {{ "[OK]" if geo_data.get('has_numbered_lists') else "[FEHLT] Fehlt" }} |
+| FAQ-Bereich | {{ "[OK]" if geo_data.get('has_faq_section') else "[FEHLT] Fehlt" }} |
+| Tabellen | {{ "[OK]" if geo_data.get('has_table') else "[FEHLT] Fehlt" }} |
+| Definitionsabschnitte | {{ "[OK]" if geo_data.get('has_definition_sections') else "[FEHLT] Fehlt" }} |
+| Zitierbare Aussagen (>5) | {{ "[OK] (" + geo_data.get('citable_statement_count') | string + ")" if (geo_data.get('citable_statement_count', 0) > 5) else "[FEHLT] Zu wenige" }} |
+| Ø Absatzlänge | {{ geo_data.get('avg_paragraph_length_words', 0) | round(0) }} Wörter {{ "([OK] Optimal: 40-80)" if 40 <= (geo_data.get('avg_paragraph_length_words', 0)) <= 80 else "" }} |
+
+### 9.2 GEO-Empfehlungen
+
+{% for rec in geo.get('recommendations', []) %}
+- {{ rec }}
+{% endfor %}
+
+{% else %}
+*GEO-Daten nicht verfügbar.*
+{% endif %}
+
+---
+
+## 10. Priorisierte Handlungsempfehlungen
+
+Die folgende Tabelle fasst alle identifizierten Optimierungspotenziale nach Priorität zusammen:
+
+| Priorität | Maßnahme | Bereich | Erwarteter Impact |
+|-----------|----------|---------|-------------------|
+{% if indexation and indexation.get('is_noindex') %}| **KRITISCH** | noindex-Directive entfernen — Seite ist aktuell nicht indexierbar | Technisch | Sehr hoch — Seite erscheint nicht in Suchergebnissen |
+{% endif %}
+{% if not sitemap %}| **KRITISCH** | XML-Sitemap erstellen und in robots.txt eintragen | Technisch | Hoch — verbessert Crawling und Indexierung |
+{% endif %}
+{% if (psi_m.get('performance_score') or 100) < 50 %}| **KRITISCH** | Core Web Vitals verbessern (Score: {{ psi_m.get('performance_score') }}/100 Mobile) | Technisch | Hoch — direkter Ranking-Faktor seit 2021 |
+{% endif %}
+{% if onpage and not onpage.get('title') %}| **KRITISCH** | Title-Tag hinzufügen | On-Page | Hoch — primäres Ranking-Signal |
+{% endif %}
+{% if onpage and onpage.get('title') and not onpage.get('title', {}).get('is_optimal_length') %}| **Wichtig** | Title-Tag auf 50-60 Zeichen optimieren (aktuell: {{ onpage.get('title', {}).get('length', 0) }} Zeichen) | On-Page | Mittel — CTR und Snippet-Kontrolle |
+{% endif %}
+{% if onpage and onpage.get('h1_tags', []) | length != 1 %}| **Wichtig** | H1-Tag korrigieren ({{ onpage.get('h1_tags', []) | length }} H1-Tags gefunden, genau 1 empfohlen) | On-Page | Mittel — Struktur und Ranking-Signal |
+{% endif %}
+{% if content and not content.get('eeat', {}).get('has_author_name') %}| **Wichtig** | Autorenangaben und Biografie ergänzen (E-E-A-T) | Content | Mittel — Vertrauenswürdigkeit für Google und KI |
+{% endif %}
+{% if links and links.get('broken_links') %}| **Wichtig** | {{ links.get('broken_links', []) | length }} kaputte interne Links reparieren | Interne Verlinkung | Mittel — Nutzererfahrung und Crawling |
+{% endif %}
+{% if not sd or not sd.get('has_any_schema') %}| **Wichtig** | JSON-LD Strukturierte Daten implementieren | Strukturierte Daten | Mittel — Rich Snippets und AI-Sichtbarkeit |
+{% endif %}
+{% if images and images.get('images_without_alt', 0) > 0 %}| **Wichtig** | {{ images.get('images_without_alt') }} Bilder mit fehlenden Alt-Texten optimieren | Bild-SEO | Mittel — Barrierefreiheit und Bild-SEO |
+{% endif %}
+{% if images and (images.get('webp_percentage') or 0) < 50 %}| **Optional** | Bilder in WebP-Format konvertieren (aktuell: {{ images.get('webp_percentage', 0) }}% WebP) | Bild-SEO / Ladezeit | Niedrig-Mittel — Ladezeit-Optimierung |
+{% endif %}
+{% if geo and (geo.get('ai_readability_score') or 0) < 60 %}| **Optional** | GEO-Score verbessern: FAQ-Bereich, Zusammenfassungen und strukturierte Abschnitte hinzufügen | GEO | Mittel — Sichtbarkeit in AI-Antworten |
+{% endif %}
+{% if not intl or not intl.get('has_hreflang') %}| **Optional** | hreflang-Tags prüfen (bei DACH-Targeting: DE/AT/CH) | Internationale SEO | Niedrig — bei rein deutschem Publikum nicht zwingend |
+{% endif %}
+
+---
+
+## Anhang
+
+### A. Technische Rohdaten
+
+{% if screenshot %}
+**Screenshot der Startseite:** `{{ screenshot.get('screenshot_path', 'nicht verfügbar') }}`
+{% endif %}
+
+**PageSpeed Mobile (Zusammenfassung):**
+```json
+{{ json.dumps(data.get('pagespeed_mobile', {}), ensure_ascii=False, indent=2) }}
+```
+
+**Sitemap-Informationen:**
+```json
+{{ json.dumps(data.get('sitemap', {}), ensure_ascii=False, indent=2) }}
+```
+
+### B. Quellen & Methodik
+
+- Google PageSpeed Insights API v5 (Felddaten + Labordaten)
+- Google Lighthouse (integriert in PageSpeed Insights)
+- Technische Analyse via httpx/BeautifulSoup/Playwright
+- Schema-Extraktion via extruct (JSON-LD, Microdata, RDFa, OpenGraph)
+- Brand-Trend-Daten: Google Trends (pytrends)
+- Off-Page-Analyse: Kostenlose Daten; vollständige Backlink-Analyse erfordert kostenpflichtige Tools (Ahrefs, SEMrush, Sistrix, XOVI)
+
+---
+
+*Erstellt am {{ date }} | SEO-Analyse-Agent v1.0 | Kurs: Suchmaschinenoptimierung*

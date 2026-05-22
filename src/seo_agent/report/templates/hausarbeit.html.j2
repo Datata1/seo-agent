@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO-Analyse: {{ target_url }}</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.65;
+  color: #1f2937;
+  background: #f1f5f9;
+  padding: 24px 16px;
+}
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  padding: 32px 40px;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.rpt-header {
+  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+  color: white;
+  padding: 28px 30px;
+  border-radius: 8px;
+  margin-bottom: 28px;
+}
+.rpt-header h1 { font-size: 15pt; margin-bottom: 6px; font-weight: 700; }
+.rpt-header .meta { color: #bfdbfe; font-size: 9pt; }
+.rpt-header .url { font-size: 11pt; color: #93c5fd; font-weight: 500; word-break: break-all; }
+
+/* ── Score cards ────────────────────────────────────────────────────── */
+.score-section { margin: 0 0 28px; }
+.score-section h2 {
+  font-size: 12pt; background: #1e3a5f; color: white;
+  padding: 9px 16px; border-radius: 5px; margin-bottom: 14px;
+}
+.score-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.score-card {
+  flex: 1;
+  min-width: 80px;
+  max-width: 115px;
+  padding: 14px 8px 10px;
+  border-radius: 8px;
+  text-align: center;
+}
+.sc-label { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; opacity: .75; margin-bottom: 5px; }
+.sc-val   { font-size: 28pt; font-weight: 800; line-height: 1; }
+.sc-unit  { font-size: 7.5pt; opacity: .65; margin-top: 3px; }
+.sc-green  { background: #dcfce7; color: #166534; }
+.sc-yellow { background: #fef9c3; color: #854d0e; }
+.sc-red    { background: #fee2e2; color: #991b1b; }
+.sc-gray   { background: #f3f4f6; color: #374151; }
+
+/* ── Charts ─────────────────────────────────────────────────────────── */
+.chart-row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 16px 0 24px;
+  justify-content: center;
+  align-items: flex-start;
+}
+.chart-box { text-align: center; }
+.chart-box img { max-width: 100%; height: auto; border-radius: 6px; }
+.chart-label {
+  font-size: 8.5pt; color: #6b7280; margin-bottom: 6px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+}
+
+/* ── Headings ────────────────────────────────────────────────────────── */
+h1 { font-size: 17pt; color: #111827; border-bottom: 3px solid #2563eb; padding-bottom: 8px; margin: 26px 0 12px; }
+h2 { font-size: 12.5pt; background: #1e3a5f; color: white; padding: 9px 16px; margin: 28px 0 14px; border-radius: 5px; page-break-after: avoid; }
+h3 { font-size: 10.5pt; color: #374151; margin: 18px 0 8px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px; page-break-after: avoid; }
+h4 { font-size: 9.5pt; color: #4b5563; margin: 12px 0 5px; font-weight: 700; }
+
+/* ── Body text ───────────────────────────────────────────────────────── */
+p   { margin: 7px 0; }
+ul, ol { margin: 6px 0 6px 22px; }
+li  { margin: 3px 0; }
+strong { color: #111827; }
+em { color: #4b5563; }
+
+/* ── Tables ──────────────────────────────────────────────────────────── */
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 9.5pt; page-break-inside: avoid; }
+th { background: #1e3a5f; color: white; padding: 8px 12px; text-align: left; font-weight: 600; }
+td { border: 1px solid #e5e7eb; padding: 6px 10px; vertical-align: top; }
+tr:nth-child(even) td { background: #f9fafb; }
+
+/* ── Code ────────────────────────────────────────────────────────────── */
+code { background: #f3f4f6; padding: 1px 5px; border-radius: 3px; font-size: 8.5pt; font-family: "Courier New", "SFMono-Regular", monospace; word-break: break-all; color: #991b1b; }
+pre  { background: #1f2937; color: #f9fafb; padding: 14px 16px; border-radius: 6px; overflow-x: auto; font-size: 8pt; margin: 10px 0; page-break-inside: avoid; }
+pre code { background: none; padding: 0; color: inherit; word-break: normal; font-size: inherit; }
+
+/* ── Blockquote ──────────────────────────────────────────────────────── */
+blockquote { border-left: 4px solid #2563eb; margin: 12px 0; padding: 8px 14px; background: #eff6ff; color: #1e40af; border-radius: 0 4px 4px 0; font-size: 9.5pt; }
+
+/* ── HR ──────────────────────────────────────────────────────────────── */
+hr { border: none; border-top: 1px solid #e5e7eb; margin: 22px 0; }
+
+/* ── Status badges ───────────────────────────────────────────────────── */
+.badge-ok   { display: inline-block; background: #dcfce7; color: #166534; padding: 1px 9px; border-radius: 12px; font-size: 8pt; font-weight: 700; white-space: nowrap; }
+.badge-warn { display: inline-block; background: #fef9c3; color: #92400e; padding: 1px 9px; border-radius: 12px; font-size: 8pt; font-weight: 700; white-space: nowrap; }
+.badge-fail { display: inline-block; background: #fee2e2; color: #991b1b; padding: 1px 9px; border-radius: 12px; font-size: 8pt; font-weight: 700; white-space: nowrap; }
+
+/* ── Print ───────────────────────────────────────────────────────────── */
+@media print {
+  body { background: white; padding: 0; }
+  .page { box-shadow: none; border-radius: 0; padding: 0; }
+  h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rpt-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .score-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .badge-ok, .badge-warn, .badge-fail { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ── Report header ───────────────────────────────────────────────── -->
+<div class="rpt-header">
+  <div class="url">{{ target_url }}</div>
+  <h1>SEO-Analyse</h1>
+  <div class="meta">
+    Analysiert am <strong style="color:white">{{ date }}</strong>
+    &nbsp;·&nbsp; KI-gestützter SEO-Agent (Claude Sonnet)
+    &nbsp;·&nbsp; Kurs: Suchmaschinenoptimierung
+  </div>
+</div>
+
+{% if scores %}
+<!-- ── Score overview ──────────────────────────────────────────────── -->
+<div class="score-section">
+  <h2>Scores im Überblick</h2>
+  <div class="score-grid">
+    {% for name, val in scores.items() %}
+    <div class="score-card {{ 'sc-green' if val >= 70 else ('sc-yellow' if val >= 40 else ('sc-red' if val > 0 else 'sc-gray')) }}">
+      <div class="sc-label">{{ name }}</div>
+      <div class="sc-val">{{ val }}</div>
+      <div class="sc-unit">/100</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if charts %}
+<!-- ── Charts ──────────────────────────────────────────────────────── -->
+<div class="chart-row">
+  {% if charts.get('radar') %}
+  <div class="chart-box">
+    <div class="chart-label">SEO-Dimensionen</div>
+    <img src="{{ charts['radar'] }}" alt="SEO Radar" style="width:360px">
+  </div>
+  {% endif %}
+  {% if charts.get('cwv') %}
+  <div class="chart-box">
+    <div class="chart-label">Core Web Vitals</div>
+    <img src="{{ charts['cwv'] }}" alt="Core Web Vitals" style="width:460px">
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- ── Main report body ────────────────────────────────────────────── -->
+{{ body }}
+
+</div><!-- /page -->
+</body>
+</html>

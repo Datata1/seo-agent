@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "seo-agent": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "seo-mcp"],
+      "cwd": "/Users/codesphere/seo-project"
+    }
+  }
+}
